@@ -35,7 +35,7 @@ public class TrashWarpManager : MonoBehaviour
     /// <summary>
     /// ゴミのワープ処理を開始します。
     /// </summary>
-    public bool TryWarpTrash(TrashObject trash, float cleanStartedAt)
+    public bool TryWarpTrash(TrashObject trash, float cleanStartedAt, Vector3 cleanStartPosition)
     {
         if (warpDestinationPoints == null || warpDestinationPoints.Length != 2 ||
             warpDestinationPoints[0] == null || warpDestinationPoints[1] == null)
@@ -44,7 +44,7 @@ public class TrashWarpManager : MonoBehaviour
             return false;
         }
 
-        Transform nearestDestination = GetNearestDestinationPoint(trash.transform.position);
+        Transform nearestDestination = GetNearestDestinationPoint(cleanStartPosition);
         StartCoroutine(WarpTrashRoutine(trash, nearestDestination, cleanStartedAt));
         return true;
     }
