@@ -16,6 +16,7 @@ public class TrashWarpManager : MonoBehaviour
     [SerializeField, Min(0f)] private float departureEffectDuration = 0.25f;
     [SerializeField] private EffekseerEffectAsset arrivalEffect;
     [SerializeField, Min(0f)] private float arrivalEffectScale = 0.25f;
+    [SerializeField, Min(0f)] private float arrivalEffectDuration = 1f;
 
     [Header("ワープ先設定")]
     [SerializeField] private Transform[] warpDestinationPoints = new Transform[2];
@@ -35,7 +36,7 @@ public class TrashWarpManager : MonoBehaviour
     /// <summary>
     /// ゴミのワープ処理を開始します。
     /// </summary>
-    public bool TryWarpTrash(TrashObject trash, float cleanStartedAt)
+    public bool TryWarpTrash(TrashObject trash, float cleanStartedAt, Vector3 cleanStartPosition)
     {
         if (warpDestinationPoints == null || warpDestinationPoints.Length != 2 ||
             warpDestinationPoints[0] == null || warpDestinationPoints[1] == null)
@@ -44,7 +45,7 @@ public class TrashWarpManager : MonoBehaviour
             return false;
         }
 
-        Transform nearestDestination = GetNearestDestinationPoint(trash.transform.position);
+        Transform nearestDestination = GetNearestDestinationPoint(cleanStartPosition);
         StartCoroutine(WarpTrashRoutine(trash, nearestDestination, cleanStartedAt));
         return true;
     }
@@ -98,12 +99,25 @@ public class TrashWarpManager : MonoBehaviour
 
         Vector3 arrivalPosition = destination.position;
         trash.transform.SetPositionAndRotation(arrivalPosition, destination.rotation);
-        if (arrivalEffect != null)
-        {
-            PlayWarpEffect(arrivalEffect, arrivalPosition, arrivalEffectScale);
-        }
+        EffekseerHandle? arrival = arrivalEffect != null
+            ? PlayWarpEffect(arrivalEffect, arrivalPosition, arrivalEffectScale)
+            : (EffekseerHandle?)null;
 
-        trash.BeginBinDrop();
+        try
+        {
+            trash.BeginBinDrop();
+            if (arrival.HasValue && arrivalEffectDuration > 0f)
+            {
+                yield return new WaitForSeconds(arrivalEffectDuration);
+            }
+        }
+        finally
+        {
+            if (arrival.HasValue && arrival.Value.exists)
+            {
+                arrival.Value.Stop();
+            }
+        }
     }
 
     private static EffekseerHandle PlayWarpEffect(EffekseerEffectAsset effect, Vector3 position, float scale)

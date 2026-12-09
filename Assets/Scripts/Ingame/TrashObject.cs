@@ -5,10 +5,10 @@ using UnityEngine;
 public class TrashObject : MonoBehaviour
 {
     [Header("消去演出の設定")]
-    [SerializeField] private float cleanAnimDuration = 0.4f; // 演出時間（少し長めに設定して吹き飛びを見せる）
-    [SerializeField] private float flyForce = 8f; // 上に吹き飛ぶ力
-    [SerializeField] private float horizontalSpread = 2f; // 左右に散らばる力
-    [SerializeField] private float torqueForce = 15f; // 回転させる力
+    [SerializeField, Min(0f)] private float cleanAnimDuration = 0.2f;
+    [SerializeField, Range(0f, 1f)] private float suctionLeft = 0.15f;
+    [SerializeField, Range(0f, 1f)] private float suctionRight = 0.85f;
+    [SerializeField, Range(0f, 1f)] private float suctionHeight = 0.9f;
 
     private bool isCleaned = false;
     private bool isRegistered = false;
@@ -56,6 +56,8 @@ public class TrashObject : MonoBehaviour
     private IEnumerator CleanRoutine()
     {
         float cleanStartedAt = Time.time;
+        Vector3 cleanStartPosition = transform.position;
+        Vector3 suctionTarget = GetSuctionTarget(cleanStartPosition);
         initialScale = transform.localScale;
         float elapsedTime = 0f;
 
@@ -66,53 +68,51 @@ public class TrashObject : MonoBehaviour
             col.enabled = false;
         }
 
-        // Rigidbody を使って上に吹き飛ばし、回転させる
         Rigidbody rb = GetComponent<Rigidbody>();
-        if (rb != null)
-        {
-            rb.isKinematic = false;
-            rb.useGravity = true;
-
-            // 上方向への力 ＋ 左右ランダムな方向への力
-            Vector3 forceDirection = Vector3.up * flyForce + new Vector3(
-                Random.Range(-horizontalSpread, horizontalSpread),
-                0f,
-                Random.Range(-horizontalSpread, horizontalSpread)
-            );
-            rb.AddForce(forceDirection, ForceMode.Impulse);
-
-            // ランダムな軸でくるくる回転させる
-            Vector3 randomTorque = new Vector3(
-                Random.Range(-1f, 1f),
-                Random.Range(-1f, 1f),
-                Random.Range(-1f, 1f)
-            ).normalized * torqueForce;
-            rb.AddTorque(randomTorque, ForceMode.Impulse);
-        }
-
-        // 吹き飛びながらだんだん小さくなる
-        while (elapsedTime < cleanAnimDuration)
-        {
-            elapsedTime += Time.deltaTime;
-            float t = elapsedTime / cleanAnimDuration;
-            transform.localScale = Vector3.Lerp(initialScale, Vector3.zero, t);
-            yield return null;
-        }
-
-        transform.localScale = Vector3.zero;
         if (rb != null)
         {
             rb.isKinematic = true;
         }
 
+        while (elapsedTime < cleanAnimDuration)
+        {
+            yield return null;
+            elapsedTime += Time.deltaTime;
+            float progress = Mathf.Clamp01(elapsedTime / cleanAnimDuration);
+            float easedProgress = progress * progress;
+            transform.position = Vector3.Lerp(cleanStartPosition, suctionTarget, easedProgress);
+            transform.localScale = Vector3.Lerp(initialScale, Vector3.zero, easedProgress);
+        }
+
+        transform.position = suctionTarget;
+        transform.localScale = Vector3.zero;
+
         // ワープ管理が設定されている場合は、ゴミ箱の上へ移動させます。
         // 未設定の場合は従来どおり破棄します。
-        if (TrashWarpManager.Instance != null && TrashWarpManager.Instance.TryWarpTrash(this, cleanStartedAt))
+        if (TrashWarpManager.Instance != null &&
+            TrashWarpManager.Instance.TryWarpTrash(this, cleanStartedAt, cleanStartPosition))
         {
             yield break;
         }
 
         Destroy(gameObject);
+    }
+
+    private Vector3 GetSuctionTarget(Vector3 startPosition)
+    {
+        Camera camera = Camera.main;
+        if (camera == null)
+        {
+            Debug.LogWarning("吸い込み演出に使う MainCamera が見つかりません。", this);
+            return startPosition;
+        }
+
+        Vector3 viewportPosition = camera.WorldToViewportPoint(startPosition);
+        float left = Mathf.Min(suctionLeft, suctionRight);
+        float right = Mathf.Max(suctionLeft, suctionRight);
+        viewportPosition.x = Mathf.Clamp(viewportPosition.x, left, right);
+        viewportPosition.y = suctionHeight;
+        return camera.ViewportToWorldPoint(viewportPosition);
     }
 
     /// <summary>
