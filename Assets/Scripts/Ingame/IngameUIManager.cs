@@ -13,11 +13,19 @@ public class IngameUIManager : MonoBehaviour
     [Header("セリフのUI")]
     [Tooltip("オブジェクト・セリフをまとめたパネル")]
     [SerializeField] GameObject NaviUI;
+    [Tooltip("セリフの位置")]
+    [SerializeField] Vector3 NaviUIPosition = new Vector3(5f, 2f, -7);
 
     [Header("妖精のオブジェクト")]
     [SerializeField] Transform NaviTransform;
 
-    [Header("ゲームプレイ中の妖精")]
+    [Header("NavigationPhase")]
+    [Tooltip("妖精のTransform")]
+    [SerializeField] Vector3 NaviPosition = new Vector3(0f, 4f, -7f);
+    [SerializeField] Vector3 NaviRotation = new Vector3(-90f, 0f, 0f);
+    [SerializeField] Vector3 NaviScale = new Vector3(200f, 200f, 200f);
+
+    [Header("NavigationPhase")]
     [Tooltip("妖精のTransform")]
     [SerializeField] Vector3 NaviPosition_Ingame = new Vector3(0f, 4f, -7f);
     [SerializeField] Vector3 NaviRotation_Ingame = new Vector3(-90f, 0f, 0f);
@@ -25,8 +33,6 @@ public class IngameUIManager : MonoBehaviour
 
     private void Start()
     {
-        if (NaviUI != null) NaviUI.SetActive(false);
-
         // IngameGameManagerのイベントを購読
         if (IngameGameManager.Instance != null)
         {
@@ -69,12 +75,34 @@ public class IngameUIManager : MonoBehaviour
     {
         if (phaseText == null) return;
 
+        bool isNavigation = (newPhase == IngameGameManager.GamePhase.Navigation);
+
+        if (NaviUI != null)
+        {
+            NaviUI.SetActive(isNavigation);
+
+            if (isNavigation) NaviUI.transform.localPosition = NaviUIPosition;
+        }
+
         if (NaviTransform != null)
         {
-            bool isPlaying = newPhase == IngameGameManager.GamePhase.EatingSnucks ||
-                             newPhase == IngameGameManager.GamePhase.CleaningTrash;
-            NaviTransform.gameObject.SetActive(isPlaying);
-            if (isPlaying)
+            // 表示させるフェーズ
+            bool Navi_visible = (newPhase == IngameGameManager.GamePhase.Navigation ||
+                                   newPhase == IngameGameManager.GamePhase.EatingSnucks ||
+                                   newPhase == IngameGameManager.GamePhase.CleaningTrash);
+
+            NaviTransform.gameObject.SetActive(Navi_visible);
+
+            // フェーズによって位置・大きさ・角度を切り替える
+            if (newPhase == IngameGameManager.GamePhase.Navigation)
+            {
+                // セリフフェーズ中の設定
+                NaviTransform.localPosition = NaviPosition;
+                NaviTransform.localScale = NaviScale;
+                NaviTransform.localRotation = Quaternion.Euler(NaviRotation);
+            }
+            else if (newPhase == IngameGameManager.GamePhase.EatingSnucks ||
+                     newPhase == IngameGameManager.GamePhase.CleaningTrash)
             {
                 // ゲームプレイ中の設定
                 NaviTransform.localPosition = NaviPosition_Ingame;

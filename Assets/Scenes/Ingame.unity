@@ -1096,6 +1096,7 @@ MonoBehaviour:
   cleaningPhaseObjects:
   - {fileID: 1140931640}
   - {fileID: 1998265961}
+  NaviDuration: 5
   EatDuration: 10
   CleanDuration: 90
   useShortTimeForTest: 0
@@ -2398,7 +2399,11 @@ MonoBehaviour:
   phaseText: {fileID: 1416560852}
   gamePlayCanvasGroup: {fileID: 2069592992}
   NaviUI: {fileID: 735440152}
+  NaviUIPosition: {x: 5, y: 2, z: -7}
   NaviTransform: {fileID: 0}
+  NaviPosition: {x: 0, y: 4, z: -7}
+  NaviRotation: {x: -90, y: 0, z: 0}
+  NaviScale: {x: 200, y: 200, z: 200}
   NaviPosition_Ingame: {x: 0, y: 4, z: -7}
   NaviRotation_Ingame: {x: -90, y: 0, z: 0}
   NaviScale_Ingame: {x: 200, y: 200, z: 200}

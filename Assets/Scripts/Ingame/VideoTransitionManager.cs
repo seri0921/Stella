@@ -83,6 +83,7 @@ public class VideoTransitionManager : MonoBehaviour
 
         switch (phase)
         {
+            case IngameGameManager.GamePhase.Navigation:
             case IngameGameManager.GamePhase.EatingSnucks:
                 PrepareVideo(transition1Clip);
                 break;

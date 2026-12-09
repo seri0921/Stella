@@ -51,10 +51,14 @@ public class CampBackgroundView : MonoBehaviour
 
     private void OnTimerUpdated(float remainingTime)
     {
+        IngameGameManager.GamePhase phase = _gameManager.CurrentPhase;
+        if (phase != IngameGameManager.GamePhase.EatingSnucks &&
+            phase != IngameGameManager.GamePhase.CleaningTrash) return;
+
         float duration = _gameManager.CurrentPhaseDuration;
         float progress = duration > 0f ? 1f - remainingTime / duration : 1f;
         int step = Mathf.Clamp(Mathf.FloorToInt(progress * backgrounds.Length), 0, backgrounds.Length - 1);
-        int index = _gameManager.CurrentPhase == IngameGameManager.GamePhase.CleaningTrash
+        int index = phase == IngameGameManager.GamePhase.CleaningTrash
             ? backgrounds.Length - 1 - step
             : step;
 
