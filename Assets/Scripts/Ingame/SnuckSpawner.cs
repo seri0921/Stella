@@ -23,6 +23,7 @@ public class SnuckSpawner : MonoBehaviour
         if (IngameGameManager.Instance != null)
         {
             IngameGameManager.Instance.OnPhaseChanged += HandlePhaseChanged;
+            HandlePhaseChanged(IngameGameManager.Instance.CurrentPhase);
         }
         respawnTimer = 0f;
     }

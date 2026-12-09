@@ -1092,11 +1092,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 20ae3fbf8581d634ebc488391efc22cc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  currentPhase: 2
+  currentPhase: 0
   cleaningPhaseObjects:
   - {fileID: 1140931640}
   - {fileID: 1998265961}
-  NaviDuration: 5
   EatDuration: 10
   CleanDuration: 90
   useShortTimeForTest: 0
@@ -1161,6 +1160,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1093264489}
   - component: {fileID: 1093264488}
+  - component: {fileID: 1093264490}
   m_Layer: 0
   m_Name: Camp
   m_TagString: Untagged
@@ -1220,6 +1220,25 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+--- !u!114 &1093264490
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1093264487}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 594fc479f018b29f38769d2c3f126f3e, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  backgrounds:
+  - {fileID: 21300000, guid: dc393d54cfb7c1341a38abf651a08996, type: 3}
+  - {fileID: 21300000, guid: 63f2c80cded57a82087d42c4b8d6190c, type: 3}
+  - {fileID: 21300000, guid: 7a6a6a9fb2dfc5669247f7b4943f1647, type: 3}
+  - {fileID: 21300000, guid: b19bf714067d7195cb3e220ea0b0ab13, type: 3}
+  - {fileID: 21300000, guid: 91fdd81c64611129898849e8e0084d77, type: 3}
+  - {fileID: 21300000, guid: d44e305c9c3ff203df9922fdcb65d085, type: 3}
 --- !u!4 &1093264489
 Transform:
   m_ObjectHideFlags: 0
@@ -2379,11 +2398,7 @@ MonoBehaviour:
   phaseText: {fileID: 1416560852}
   gamePlayCanvasGroup: {fileID: 2069592992}
   NaviUI: {fileID: 735440152}
-  NaviUIPosition: {x: 5, y: 2, z: -7}
   NaviTransform: {fileID: 0}
-  NaviPosition: {x: 0, y: 4, z: -7}
-  NaviRotation: {x: -90, y: 0, z: 0}
-  NaviScale: {x: 200, y: 200, z: 200}
   NaviPosition_Ingame: {x: 0, y: 4, z: -7}
   NaviRotation_Ingame: {x: -90, y: 0, z: 0}
   NaviScale_Ingame: {x: 200, y: 200, z: 200}
