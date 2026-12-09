@@ -9,8 +9,7 @@ public class IngameGameManager : MonoBehaviour
     public enum GamePhase
     {
         Setup,             // 準備
-        Navigation,        // 案内
-        EatingSnucks,      // お菓子を食べる（90秒）
+        EatingSnucks = 2,  // 既存シーンに保存された値を維持する
         VideoTransition1,  // 映像再生
         CleaningTrash,     // ゴミ掃除（90秒）
         VideoTransition2,  // 映像再生
@@ -25,7 +24,6 @@ public class IngameGameManager : MonoBehaviour
     [SerializeField] private GameObject[] cleaningPhaseObjects;
 
     [Header("制限時間設定 (秒)")]
-    [SerializeField] private float NaviDuration = 5f;
     [SerializeField] private float EatDuration = 90f;
     [SerializeField] private float CleanDuration = 90f;
 
@@ -36,6 +34,7 @@ public class IngameGameManager : MonoBehaviour
     // タイマー変数
     private float timer;
     public float CurrentTimer => timer;
+    public float CurrentPhaseDuration { get; private set; }
 
     // シーン内のアクティブなゴミの数
     private int activeTrashCount = 0;
@@ -50,6 +49,7 @@ public class IngameGameManager : MonoBehaviour
         if (Instance == null)
         {
             Instance = this;
+            currentPhase = GamePhase.Setup;
         }
         else
         {
@@ -71,14 +71,13 @@ public class IngameGameManager : MonoBehaviour
     public void StartGame()
     {
         ChangePhase(GamePhase.Setup);
-        ChangePhase(GamePhase.Navigation);
+        ChangePhase(GamePhase.EatingSnucks);
     }
 
     // 各フェーズのタイマー処理
     private void UpdateTimer()
     {
-        if (currentPhase == GamePhase.Navigation ||
-            currentPhase == GamePhase.EatingSnucks ||
+        if (currentPhase == GamePhase.EatingSnucks ||
             currentPhase == GamePhase.CleaningTrash)
         {
             timer -= Time.deltaTime;
@@ -100,11 +99,7 @@ public class IngameGameManager : MonoBehaviour
     {
         Debug.Log($"【TimeUp】フェーズ {currentPhase} が終了しました。");
 
-        if (currentPhase == GamePhase.Navigation)
-        {
-            ChangePhase(GamePhase.EatingSnucks);
-        }
-        else if (currentPhase == GamePhase.EatingSnucks)
+        if (currentPhase == GamePhase.EatingSnucks)
         {
             // 前半終了 ➔ 動画遷移1へ
             ChangePhase(GamePhase.VideoTransition1);
@@ -120,6 +115,7 @@ public class IngameGameManager : MonoBehaviour
     public void ChangePhase(GamePhase newPhase)
     {
         currentPhase = newPhase;
+        CurrentPhaseDuration = 0f;
         Debug.Log($"【Phase Changed】現在のフェーズ: {currentPhase}");
 
         UpdateCleaningPhaseObjects(newPhase);
@@ -131,13 +127,9 @@ public class IngameGameManager : MonoBehaviour
                 // 初期化処理
                 break;
 
-            case GamePhase.Navigation:
-                timer = useShortTimeForTest ? testDuration : NaviDuration;
-                break;
-
             case GamePhase.EatingSnucks:
                 // お菓子フェーズ開始
-                timer = useShortTimeForTest ? testDuration : EatDuration;
+                timer = CurrentPhaseDuration = useShortTimeForTest ? testDuration : EatDuration;
                 break;
 
             case GamePhase.VideoTransition1:
@@ -146,7 +138,7 @@ public class IngameGameManager : MonoBehaviour
 
             case GamePhase.CleaningTrash:
                 // ゴミ掃除フェーズ開始
-                timer = useShortTimeForTest ? testDuration : CleanDuration;
+                timer = CurrentPhaseDuration = useShortTimeForTest ? testDuration : CleanDuration;
                 break;
 
             case GamePhase.VideoTransition2:
