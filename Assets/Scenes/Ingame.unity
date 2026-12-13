@@ -1047,6 +1047,7 @@ GameObject:
   - component: {fileID: 2200000001}
   - component: {fileID: 2200000002}
   - component: {fileID: 2200000003}
+  - component: {fileID: 2200000004}
   m_Layer: 0
   m_Name: GameManagers
   m_TagString: Untagged
@@ -1140,6 +1141,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   currentPhase: 0
+  _cleaningTrashSpawner: {fileID: 2200000004}
   cleaningPhaseObjects:
   - {fileID: 1140931640}
   - {fileID: 1998265961}
@@ -1148,6 +1150,30 @@ MonoBehaviour:
   CleanDuration: 90
   useShortTimeForTest: 0
   testDuration: 30
+--- !u!114 &2200000004
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 994106277}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 864ec6d1a9e54ce89cebfcaaa1d0aa84, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _mainCamera: {fileID: 716359124}
+  _monster: {fileID: 410257910}
+  _trashPrefabs:
+  - {fileID: 1692000914683591500, guid: dec0313f50f9d4d40b95e5a3e1f5ac2f, type: 3}
+  _trashCount: 30
+  _spawnCenterX: 0
+  _spawnCenterY: 0.85
+  _spawnZ: 0
+  _spawnWidth: 2.8
+  _spawnHeight: 0.5
+  _spacing: 0.15
+  _screenMargin: 0.05
 --- !u!4 &994106282
 Transform:
   m_ObjectHideFlags: 0

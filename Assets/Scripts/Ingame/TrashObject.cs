@@ -14,15 +14,40 @@ public class TrashObject : MonoBehaviour
     private bool isRegistered = false;
     private bool isDisposed = false;
     private Vector3 initialScale;
+    private CollisionDetectionMode? _dropCollisionMode;
 
     private void Start()
     {
-        // GameManagerへゴミの存在を登録
-        if (IngameGameManager.Instance != null)
+        var game = IngameGameManager.Instance;
+        if (game == null || isRegistered) return;
+
+        if (game.UsesCleaningSpawner)
         {
-            IngameGameManager.Instance.RegisterTrash();
-            isRegistered = true;
+            // 食べ終わる演出が動画開始後に完了する場合もある。
+            if (game.CurrentPhase != IngameGameManager.GamePhase.EatingSnucks)
+                Destroy(gameObject);
+            return;
         }
+
+        Register();
+    }
+
+    internal void PrepareForCleaning()
+    {
+        if (TryGetComponent(out Rigidbody body))
+        {
+            // 落下用の Continuous はキネマティック状態では使用できない。
+            _dropCollisionMode = body.collisionDetectionMode;
+            body.collisionDetectionMode = CollisionDetectionMode.Discrete;
+            body.isKinematic = true;
+        }
+        Register();
+    }
+
+    private void Register()
+    {
+        IngameGameManager.Instance.RegisterTrash();
+        isRegistered = true;
     }
 
     private void OnDestroy()
@@ -134,6 +159,8 @@ public class TrashObject : MonoBehaviour
         if (rb != null)
         {
             rb.isKinematic = false;
+            if (_dropCollisionMode.HasValue)
+                rb.collisionDetectionMode = _dropCollisionMode.Value;
             rb.velocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
             rb.useGravity = true;

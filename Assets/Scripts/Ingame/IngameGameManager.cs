@@ -20,6 +20,8 @@ public class IngameGameManager : MonoBehaviour
     [Header("フェーズ管理")]
     [SerializeField] private GamePhase currentPhase = GamePhase.Setup;
     public GamePhase CurrentPhase => currentPhase;
+    [SerializeField] private CleaningTrashSpawner _cleaningTrashSpawner;
+    internal bool UsesCleaningSpawner => _cleaningTrashSpawner != null;
 
     [Header("掃除フェーズ連動オブジェクト")]
     [SerializeField] private GameObject[] cleaningPhaseObjects;
@@ -145,11 +147,21 @@ public class IngameGameManager : MonoBehaviour
 
             case GamePhase.VideoTransition1:
                 // 動画遷移1開始
+                if (UsesCleaningSpawner)
+                {
+                    foreach (var trash in FindObjectsOfType<TrashObject>())
+                    {
+                        if (trash.gameObject.scene == gameObject.scene)
+                            Destroy(trash.gameObject);
+                    }
+                }
                 break;
 
             case GamePhase.CleaningTrash:
                 // ゴミ掃除フェーズ開始
                 timer = CurrentPhaseDuration = useShortTimeForTest ? testDuration : CleanDuration;
+                if (UsesCleaningSpawner)
+                    _cleaningTrashSpawner.Spawn();
                 break;
 
             case GamePhase.VideoTransition2:

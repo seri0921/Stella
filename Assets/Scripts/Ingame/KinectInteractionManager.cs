@@ -20,7 +20,8 @@ public class KinectInteractionManager : MonoBehaviour
     [Header("スワイプ判定設定")]
     [SerializeField] private float swipeSpeedThreshold = 1.2f; // スワイプ平均速度（m/s）
     [SerializeField] private float swipeDistanceThreshold = 0.12f; // 最低移動距離（m）
-    [SerializeField] private float swipeRadius = 0.25f; // スワイプ判定のカプセル半径
+    [SerializeField, Min(1f)] private float _swipeRadiusPixels = 60f;
+    private TrashObject[] _cleaningTargets;
 
     [Header("デバッグ用（マウス）設定")]
     [SerializeField] private bool enableMouseDebug = true;
@@ -105,6 +106,7 @@ public class KinectInteractionManager : MonoBehaviour
 
         if (isFirstFrame)
         {
+            _cleaningTargets = FindObjectsOfType<TrashObject>();
             rightHandSwipeTracker.Reset(rightHand);
             leftHandSwipeTracker.Reset(leftHand);
             prevRightHandPos = rightHand;
@@ -151,13 +153,21 @@ public class KinectInteractionManager : MonoBehaviour
     private bool TryGetHandRay(Vector3 hand, out Ray ray)
     {
         ray = default;
+        if (!TryProjectHand(hand, out Vector2 point)) return false;
+        ray = mainCamera.ScreenPointToRay(point);
+        return true;
+    }
+
+    private bool TryProjectHand(Vector3 hand, out Vector2 screenPosition)
+    {
+        screenPosition = default;
         if (hand.sqrMagnitude < 0.001f) return false;
 
         Vector3 point = mainCamera.WorldToScreenPoint(hand);
         if (point.z < mainCamera.nearClipPlane || point.z > mainCamera.farClipPlane ||
             !mainCamera.pixelRect.Contains(point)) return false;
 
-        ray = mainCamera.ScreenPointToRay(point);
+        screenPosition = point;
         return true;
     }
 
@@ -185,21 +195,31 @@ public class KinectInteractionManager : MonoBehaviour
     /// </summary>
     private void ProcessSwipeInteraction(Vector3 currHandPos, ref SwipeTracker tracker, float deltaTime)
     {
+        if (!mainCamera || !TryProjectHand(currHandPos, out Vector2 end) ||
+            !TryProjectHand(tracker.startPosition, out Vector2 start))
+        {
+            tracker.Reset(currHandPos);
+            return;
+        }
+
         float velocity = Vector3.Distance(currHandPos, tracker.startPosition) / deltaTime;
 
         // 一定速度以上かつ一定距離以上の移動をスワイプと判定
         if (velocity > swipeSpeedThreshold && tracker.cumulativeDistance >= swipeDistanceThreshold)
         {
-            // スワイプの始点から終点（現在位置）までのカプセル範囲内のコライダーを検出
-            Collider[] hitColliders = Physics.OverlapCapsule(tracker.startPosition, currHandPos, swipeRadius);
-            foreach (var col in hitColliders)
+            Vector2 segment = end - start;
+            foreach (var trash in _cleaningTargets)
             {
-                TrashObject trash = col.GetComponent<TrashObject>();
-                if (trash != null)
-                {
+                if (!trash || !trash.isActiveAndEnabled) continue;
+                Vector3 point = mainCamera.WorldToScreenPoint(trash.transform.position);
+                if (point.z < mainCamera.nearClipPlane || point.z > mainCamera.farClipPlane) continue;
+
+                Vector2 offset = (Vector2)point - start;
+                float progress = segment.sqrMagnitude > 0f
+                    ? Mathf.Clamp01(Vector2.Dot(offset, segment) / segment.sqrMagnitude)
+                    : 0f;
+                if ((offset - segment * progress).sqrMagnitude <= _swipeRadiusPixels * _swipeRadiusPixels)
                     trash.Clean();
-                    Debug.Log("Kinect Swipe: ゴミを掃除しました。");
-                }
             }
 
             // 判定後にトラッカーをリセット
