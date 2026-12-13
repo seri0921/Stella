@@ -14,15 +14,40 @@ public class TrashObject : MonoBehaviour
     private bool isRegistered = false;
     private bool isDisposed = false;
     private Vector3 initialScale;
+    private CollisionDetectionMode? _dropCollisionMode;
 
     private void Start()
     {
-        // GameManagerへゴミの存在を登録
-        if (IngameGameManager.Instance != null)
+        var game = IngameGameManager.Instance;
+        if (game == null || isRegistered) return;
+
+        if (game.UsesCleaningSpawner)
         {
-            IngameGameManager.Instance.RegisterTrash();
-            isRegistered = true;
+            // 食べ終わる演出が動画開始後に完了する場合もある。
+            if (game.CurrentPhase != IngameGameManager.GamePhase.EatingSnucks)
+                Destroy(gameObject);
+            return;
         }
+
+        Register();
+    }
+
+    internal void PrepareForCleaning()
+    {
+        if (TryGetComponent(out Rigidbody body))
+        {
+            // 落下用の Continuous はキネマティック状態では使用できない。
+            _dropCollisionMode = body.collisionDetectionMode;
+            body.collisionDetectionMode = CollisionDetectionMode.Discrete;
+            body.isKinematic = true;
+        }
+        Register();
+    }
+
+    private void Register()
+    {
+        IngameGameManager.Instance.RegisterTrash();
+        isRegistered = true;
     }
 
     private void OnDestroy()
@@ -57,7 +82,13 @@ public class TrashObject : MonoBehaviour
     {
         float cleanStartedAt = Time.time;
         Vector3 cleanStartPosition = transform.position;
-        Vector3 suctionTarget = GetSuctionTarget(cleanStartPosition);
+        var manager = TrashWarpManager.Instance;
+        var gate = manager ? manager.ActiveGate : null;
+        Vector3 suctionTarget = gate ? gate.Target : GetSuctionTarget(cleanStartPosition);
+        float duration = gate ? gate.Duration : cleanAnimDuration;
+        Quaternion startRotation = transform.rotation;
+        float phase = Mathf.Atan2(cleanStartPosition.y - suctionTarget.y, cleanStartPosition.x - suctionTarget.x);
+        if (gate) gate.BeginSuction();
         initialScale = transform.localScale;
         float elapsedTime = 0f;
 
@@ -74,14 +105,30 @@ public class TrashObject : MonoBehaviour
             rb.isKinematic = true;
         }
 
-        while (elapsedTime < cleanAnimDuration)
+        while (elapsedTime < duration)
         {
             yield return null;
-            elapsedTime += Time.deltaTime;
-            float progress = Mathf.Clamp01(elapsedTime / cleanAnimDuration);
-            float easedProgress = progress * progress;
-            transform.position = Vector3.Lerp(cleanStartPosition, suctionTarget, easedProgress);
-            transform.localScale = Vector3.Lerp(initialScale, Vector3.zero, easedProgress);
+            elapsedTime = Time.time - cleanStartedAt;
+            if (gate)
+            {
+                if (!gate.IsOpen)
+                {
+                    Destroy(gameObject);
+                    yield break;
+                }
+
+                var motion = gate.Sample(elapsedTime, phase);
+                transform.position = Vector3.Lerp(cleanStartPosition, suctionTarget, motion.progress)
+                    + new Vector3(motion.x, motion.y, 0f);
+                transform.rotation = Quaternion.AngleAxis(motion.rotation, Vector3.forward) * startRotation;
+                transform.localScale = initialScale * motion.scale;
+            }
+            else
+            {
+                float progress = Mathf.Clamp01(elapsedTime / duration);
+                transform.position = Vector3.Lerp(cleanStartPosition, suctionTarget, progress * progress);
+                transform.localScale = initialScale * (1f - progress * progress);
+            }
         }
 
         transform.position = suctionTarget;
@@ -134,6 +181,8 @@ public class TrashObject : MonoBehaviour
         if (rb != null)
         {
             rb.isKinematic = false;
+            if (_dropCollisionMode.HasValue)
+                rb.collisionDetectionMode = _dropCollisionMode.Value;
             rb.velocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
             rb.useGravity = true;

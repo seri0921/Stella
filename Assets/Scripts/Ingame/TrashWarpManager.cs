@@ -8,6 +8,8 @@ using UnityEngine;
 public class TrashWarpManager : MonoBehaviour
 {
     public static TrashWarpManager Instance { get; private set; }
+    [SerializeField] private TrashWarpGatePresenter _gate;
+    internal TrashWarpGatePresenter ActiveGate => _gate && _gate.IsOpen ? _gate : null;
 
     [Header("ワープエフェクト設定")]
     [SerializeField] private float warpEffectStartDelay = 0.65f;

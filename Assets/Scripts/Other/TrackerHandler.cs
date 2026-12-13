@@ -101,10 +101,29 @@ public class TrackerHandler : MonoBehaviour
         basisJointMap[JointId.EarRight] = spineHipBasis;
     }
 
+    private float _lastBodyTime = float.NegativeInfinity;
+    private const float TrackingTimeout = 0.5f;
+
+    public bool TryGetHandPositions(out Vector3 right, out Vector3 left)
+    {
+        right = left = Vector3.zero;
+        if (Time.unscaledTime - _lastBodyTime > TrackingTimeout) return false;
+
+        right = GetJointWorldPosition(JointId.HandRight);
+        left = GetJointWorldPosition(JointId.HandLeft);
+        return right.sqrMagnitude >= 0.001f || left.sqrMagnitude >= 0.001f;
+    }
+
     public void updateTracker(BackgroundData trackerFrameData)
     {
         //this is an array in case you want to get the n closest bodies
         int closestBody = findClosestTrackedBody(trackerFrameData);
+        if (closestBody < 0)
+        {
+            _lastBodyTime = float.NegativeInfinity;
+            return;
+        }
+        _lastBodyTime = Time.unscaledTime;
 
         // render the closest body
         Body skeleton = trackerFrameData.Bodies[closestBody];

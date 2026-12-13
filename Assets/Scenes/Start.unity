@@ -302,6 +302,7 @@ GameObject:
   - component: {fileID: 1031383895}
   - component: {fileID: 1031383896}
   - component: {fileID: 1031383897}
+  - component: {fileID: 1031383898}
   m_Layer: 0
   m_Name: Main
   m_TagString: Untagged
@@ -349,6 +350,32 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d3a431c729dad074aadbc8e28bb624b5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &1031383898
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1031383893}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff10240968624b4b968d47ac16ff2ce4, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _frames:
+  - {fileID: 2800000, guid: 263dab3fbb634c3f8e5462dd1d908be3, type: 3}
+  - {fileID: 2800000, guid: 8fa0374ab2214e2c8e38225fc61b58a6, type: 3}
+  - {fileID: 2800000, guid: ef93c2fe869e4805975579329126a8ed, type: 3}
+  - {fileID: 2800000, guid: 7c82e2598c444981a931daf88695f8e1, type: 3}
+  - {fileID: 2800000, guid: 4c857ca4ab07408e9bb5ba7ce5bfbfbd, type: 3}
+  - {fileID: 2800000, guid: 0fe51c296664409e8d1aba933e92c84d, type: 3}
+  - {fileID: 2800000, guid: 2ce4bf75770d4bd9a43ff60c8c46195f, type: 3}
+  - {fileID: 2800000, guid: bce51b03baee4970a48428a0f6ecbff3, type: 3}
+  - {fileID: 2800000, guid: 3a121e4d404e457fb5a6765519b87eca, type: 3}
+  - {fileID: 2800000, guid: 0280c9472df34381bf1255569a0ba516, type: 3}
+  _framesPerSecond: 10
+  _size: 150
+  _offset: {x: 0, y: 0}
 --- !u!114 &1031383897
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -367,6 +394,7 @@ MonoBehaviour:
   trackerHandler: {fileID: 1135602480}
   enableMouseDebug: 1
   mainCamera: {fileID: 669004453}
+  _handCursor: {fileID: 1031383898}
   fadeDuration: 0.8
 --- !u!1001 &1135602479
 PrefabInstance:
