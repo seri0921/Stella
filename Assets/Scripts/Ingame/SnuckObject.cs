@@ -15,6 +15,8 @@ public class SnuckObject : MonoBehaviour
     [SerializeField] private GameObject[] eatEffectPrefabs;
 
     private bool isEaten = false;
+    public bool IsEaten => isEaten;
+    public event System.Action Eaten;
 
     /// <summary>
     /// お菓子を食べる（タップ）処理。
@@ -23,6 +25,7 @@ public class SnuckObject : MonoBehaviour
     {
         if (isEaten) return;
         isEaten = true;
+        Eaten?.Invoke();
 
         if (AudioManager.Instance != null)
         {

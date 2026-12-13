@@ -15,7 +15,9 @@ public class SnuckSpawner : MonoBehaviour
     [SerializeField] private bool enableRespawn = true; // リスポン（再生成）を有効にするか
     [SerializeField] private float respawnInterval = 3f; // 補充チェックの間隔（秒）
 
-    private List<GameObject> spawnedSnucks = new List<GameObject>();
+    private readonly List<SnuckObject> spawnedSnucks = new List<SnuckObject>();
+    public IReadOnlyList<SnuckObject> SpawnedSnucks => spawnedSnucks;
+    public event System.Action SnuckEaten;
     private float respawnTimer;
 
     private void Start()
@@ -133,9 +135,13 @@ public class SnuckSpawner : MonoBehaviour
             // 生成されたお菓子のサイズを固定
             snuck.transform.localScale = new Vector3(10f, 10f, 10f);
             
-            spawnedSnucks.Add(snuck);
+            var food = snuck.GetComponent<SnuckObject>();
+            food.Eaten += NotifySnuckEaten;
+            spawnedSnucks.Add(food);
         }
     }
+
+    private void NotifySnuckEaten() => SnuckEaten?.Invoke();
 
     /// <summary>
     /// シーン内に残っているお菓子を削除します。
@@ -146,7 +152,8 @@ public class SnuckSpawner : MonoBehaviour
         {
             if (snuck != null)
             {
-                Destroy(snuck);
+                snuck.Eaten -= NotifySnuckEaten;
+                Destroy(snuck.gameObject);
             }
         }
         spawnedSnucks.Clear();

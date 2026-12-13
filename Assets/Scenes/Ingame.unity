@@ -2521,6 +2521,7 @@ GameObject:
   - component: {fileID: 1863596782}
   - component: {fileID: 1863596781}
   - component: {fileID: 1863596785}
+  - component: {fileID: 1863596786}
   m_Layer: 5
   m_Name: Canvas
   m_TagString: Untagged
@@ -2612,6 +2613,35 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!114 &1863596786
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1863596780}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a50dfd346674427087b2dd8e608e467f, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _spawner: {fileID: 994106279}
+  _camera: {fileID: 716359124}
+  _idleSeconds: 5
+  _frames:
+  - {fileID: 2800000, guid: ada742911743460c8443bc7aa867d3df, type: 3}
+  - {fileID: 2800000, guid: 26733b8bfd0e474ab106c7cbc1314310, type: 3}
+  - {fileID: 2800000, guid: e487445f133d4d53a67afe902fb9589d, type: 3}
+  - {fileID: 2800000, guid: 38e5bc7d15e949c8916cebcc66593af4, type: 3}
+  - {fileID: 2800000, guid: c3043385f85942608c8ac355f85a3ff2, type: 3}
+  - {fileID: 2800000, guid: 3c0394342012484aad562c9049e69f79, type: 3}
+  - {fileID: 2800000, guid: 585592f4a6384c9e98f08199f9be77fa, type: 3}
+  - {fileID: 2800000, guid: 3a5d61b8c60a404f8b3b6066787723e4, type: 3}
+  - {fileID: 2800000, guid: cab09264a2da4629b078c108f7cbd813, type: 3}
+  - {fileID: 2800000, guid: a4943d9a207a4eb5afc0f348ff5f15f7, type: 3}
+  _framesPerSecond: 10
+  _width: 180
+  _offset: {x: 0, y: 0}
 --- !u!114 &1863596785
 MonoBehaviour:
   m_ObjectHideFlags: 0
