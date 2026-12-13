@@ -7,7 +7,7 @@ public class main : MonoBehaviour
     private SkeletalTrackingProvider m_skeletalTrackingProvider;
     public BackgroundData m_lastFrameData = new BackgroundData();
 
-    void Start()
+    void OnEnable()
     {
         //tracker ids needed for when there are two trackers
         const int TRACKER_ID = 0;
@@ -20,19 +20,15 @@ public class main : MonoBehaviour
         {
             if (m_skeletalTrackingProvider.GetCurrentFrameData(ref m_lastFrameData))
             {
-                if (m_lastFrameData.NumOfBodies != 0)
-                {
-                    m_tracker.GetComponent<TrackerHandler>().updateTracker(m_lastFrameData);
-                }
+                // 人数がゼロのフレームも渡し、最後の手の位置が残らないようにする。
+                m_tracker.GetComponent<TrackerHandler>().updateTracker(m_lastFrameData);
             }
         }
     }
 
-    void OnApplicationQuit()
+    void OnDisable()
     {
-        if (m_skeletalTrackingProvider != null)
-        {
-            m_skeletalTrackingProvider.Dispose();
-        }
+        m_skeletalTrackingProvider.Dispose();
+        m_skeletalTrackingProvider = null;
     }
 }

@@ -1046,6 +1046,7 @@ GameObject:
   - component: {fileID: 2200000000}
   - component: {fileID: 2200000001}
   - component: {fileID: 2200000002}
+  - component: {fileID: 2200000003}
   m_Layer: 0
   m_Name: GameManagers
   m_TagString: Untagged
@@ -1073,6 +1074,7 @@ MonoBehaviour:
   swipeRadius: 1
   enableMouseDebug: 1
   mainCamera: {fileID: 0}
+  _handCursor: {fileID: 2200000003}
 --- !u!114 &994106279
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2986,6 +2988,32 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &2200000003
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 994106277}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ff10240968624b4b968d47ac16ff2ce4, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  _frames:
+  - {fileID: 2800000, guid: 263dab3fbb634c3f8e5462dd1d908be3, type: 3}
+  - {fileID: 2800000, guid: 8fa0374ab2214e2c8e38225fc61b58a6, type: 3}
+  - {fileID: 2800000, guid: ef93c2fe869e4805975579329126a8ed, type: 3}
+  - {fileID: 2800000, guid: 7c82e2598c444981a931daf88695f8e1, type: 3}
+  - {fileID: 2800000, guid: 4c857ca4ab07408e9bb5ba7ce5bfbfbd, type: 3}
+  - {fileID: 2800000, guid: 0fe51c296664409e8d1aba933e92c84d, type: 3}
+  - {fileID: 2800000, guid: 2ce4bf75770d4bd9a43ff60c8c46195f, type: 3}
+  - {fileID: 2800000, guid: bce51b03baee4970a48428a0f6ecbff3, type: 3}
+  - {fileID: 2800000, guid: 3a121e4d404e457fb5a6765519b87eca, type: 3}
+  - {fileID: 2800000, guid: 0280c9472df34381bf1255569a0ba516, type: 3}
+  _framesPerSecond: 10
+  _size: 150
+  _offset: {x: 0, y: 0}
 --- !u!114 &2200000002
 MonoBehaviour:
   m_ObjectHideFlags: 0

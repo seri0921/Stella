@@ -1,5 +1,4 @@
 using System.Collections;
-using Microsoft.Azure.Kinect.BodyTracking;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -19,6 +18,7 @@ public class StartSceneManager : MonoBehaviour
     [Header("マウス確認")]
     [SerializeField] private bool enableMouseDebug = true;
     [SerializeField] private Camera mainCamera;
+    [SerializeField] private HandCursorPresenter _handCursor;
 
     [Header("暗転")]
     [SerializeField] private float fadeDuration = 0.8f;
@@ -61,14 +61,18 @@ public class StartSceneManager : MonoBehaviour
 
     private bool ProcessKinectTouch()
     {
-        if (trackerHandler == null) return false;
+        if (trackerHandler != null && trackerHandler.TryGetHandPositions(out var right, out var left))
+        {
+            _handCursor?.ShowHands(mainCamera, right, left);
+            return IsHandTouchingTarget(right) || IsHandTouchingTarget(left);
+        }
 
-        return IsHandTouchingTarget(JointId.HandRight) || IsHandTouchingTarget(JointId.HandLeft);
+        if (enableMouseDebug) _handCursor?.ShowMouse(mainCamera);
+        return false;
     }
 
-    private bool IsHandTouchingTarget(JointId handJoint)
+    private bool IsHandTouchingTarget(Vector3 handPosition)
     {
-        Vector3 handPosition = trackerHandler.GetJointWorldPosition(handJoint);
         if (handPosition.sqrMagnitude < 0.001f) return false;
 
         Vector3 closestPoint = startTarget.ClosestPoint(handPosition);
@@ -88,6 +92,8 @@ public class StartSceneManager : MonoBehaviour
     private IEnumerator FadeAndLoadScene()
     {
         isTransitioning = true;
+        // 次のシーンで同じKinectを開く前に、暗転中に取得スレッドを終了させる。
+        if (TryGetComponent<main>(out var tracking)) tracking.enabled = false;
         yield return FadeToBlack();
 
         Debug.Log($"ゲームを開始します。シーン {gameSceneName} をロード中...");

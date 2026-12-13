@@ -31,6 +31,7 @@ public class KinectInteractionManager : MonoBehaviour
     [Header("デバッグ用（マウス）設定")]
     [SerializeField] private bool enableMouseDebug = true;
     [SerializeField] private Camera mainCamera;
+    [SerializeField] private HandCursorPresenter _handCursor;
 
     // 前フレームの手の状態
     private bool wasRightHandForward;
@@ -74,9 +75,15 @@ public class KinectInteractionManager : MonoBehaviour
         bool hasKinectData = ProcessKinectInteractions(phase);
 
         // --- 2. Kinectデータが無い場合のデバッグ用マウス操作（オプション） ---
-        if (!hasKinectData && enableMouseDebug)
+        if (!hasKinectData)
         {
-            ProcessMouseDebugInteractions(phase);
+            isFirstFrame = true;
+            wasRightHandForward = wasLeftHandForward = false;
+            if (enableMouseDebug)
+            {
+                _handCursor?.ShowMouse(mainCamera);
+                ProcessMouseDebugInteractions(phase);
+            }
         }
     }
 
@@ -87,20 +94,12 @@ public class KinectInteractionManager : MonoBehaviour
     private bool ProcessKinectInteractions(IngameGameManager.GamePhase phase)
     {
         // TrackerHandlerがアタッチされていない、または有効な関節情報が得られない場合はスキップ
-        if (trackerHandler == null) return false;
+        if (trackerHandler == null ||
+            !trackerHandler.TryGetHandPositions(out var rightHand, out var leftHand)) return false;
 
-        // 右手・左手・両肩の位置を取得
-        // 関節位置が正常に取得できない場合は (0,0,0) 付近になるため、値の検証を行います
-        Vector3 rightHand = trackerHandler.GetJointWorldPosition(JointId.HandRight);
-        Vector3 leftHand = trackerHandler.GetJointWorldPosition(JointId.HandLeft);
+        _handCursor?.ShowHands(mainCamera, rightHand, leftHand);
         Vector3 rightShoulder = trackerHandler.GetJointWorldPosition(JointId.ShoulderRight);
         Vector3 leftShoulder = trackerHandler.GetJointWorldPosition(JointId.ShoulderLeft);
-
-        // 簡易的なデータ有効性チェック（両手の距離が極端に原点に近すぎる場合はトラッキング未開始とみなす）
-        if (rightHand.sqrMagnitude < 0.001f && leftHand.sqrMagnitude < 0.001f)
-        {
-            return false;
-        }
 
         if (isFirstFrame)
         {
