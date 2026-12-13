@@ -1,6 +1,4 @@
-using System.Collections.Generic;
 using UnityEngine;
-using Microsoft.Azure.Kinect.BodyTracking;
 
 public class KinectInteractionManager : MonoBehaviour
 {
@@ -19,10 +17,6 @@ public class KinectInteractionManager : MonoBehaviour
     [Header("Kinect 接続設定")]
     [SerializeField] private TrackerHandler trackerHandler;
 
-    [Header("タップ（突き出し）判定設定")]
-    [SerializeField] private float forwardThreshold = 0.25f; // 肩から手までのZ軸方向の突き出し距離（m）
-    [SerializeField] private float tapRadius = 0.3f; // タップ判定の球体半径
-
     [Header("スワイプ判定設定")]
     [SerializeField] private float swipeSpeedThreshold = 1.2f; // スワイプ平均速度（m/s）
     [SerializeField] private float swipeDistanceThreshold = 0.12f; // 最低移動距離（m）
@@ -34,8 +28,6 @@ public class KinectInteractionManager : MonoBehaviour
     [SerializeField] private HandCursorPresenter _handCursor;
 
     // 前フレームの手の状態
-    private bool wasRightHandForward;
-    private bool wasLeftHandForward;
     private Vector3 prevRightHandPos;
     private Vector3 prevLeftHandPos;
 
@@ -43,6 +35,7 @@ public class KinectInteractionManager : MonoBehaviour
     private SwipeTracker rightHandSwipeTracker;
     private SwipeTracker leftHandSwipeTracker;
 
+    private RaycastHit[] _touchHits = new RaycastHit[16];
     private bool isFirstFrame = true;
 
     private void Start()
@@ -78,7 +71,6 @@ public class KinectInteractionManager : MonoBehaviour
         if (!hasKinectData)
         {
             isFirstFrame = true;
-            wasRightHandForward = wasLeftHandForward = false;
             if (enableMouseDebug)
             {
                 _handCursor?.ShowMouse(mainCamera);
@@ -98,8 +90,18 @@ public class KinectInteractionManager : MonoBehaviour
             !trackerHandler.TryGetHandPositions(out var rightHand, out var leftHand)) return false;
 
         _handCursor?.ShowHands(mainCamera, rightHand, leftHand);
-        Vector3 rightShoulder = trackerHandler.GetJointWorldPosition(JointId.ShoulderRight);
-        Vector3 leftShoulder = trackerHandler.GetJointWorldPosition(JointId.ShoulderLeft);
+
+        if (phase == IngameGameManager.GamePhase.EatingSnucks)
+        {
+            // 掃除開始時は、食事中の手の移動をスワイプに含めない。
+            isFirstFrame = true;
+            if (mainCamera != null && Time.deltaTime > 0f)
+            {
+                EatAtHandPosition(rightHand);
+                EatAtHandPosition(leftHand);
+            }
+            return true;
+        }
 
         if (isFirstFrame)
         {
@@ -114,37 +116,13 @@ public class KinectInteractionManager : MonoBehaviour
         float deltaTime = Time.deltaTime;
         if (deltaTime > 0f)
         {
-            // --- 前半（お菓子を食べる）の処理 ---
-            if (phase == IngameGameManager.GamePhase.EatingSnucks)
-            {
-                // 右手の突き出し（タップ）判定
-                bool isRightForward = IsHandForward(rightHand, rightShoulder);
-                if (isRightForward && !wasRightHandForward)
-                {
-                    PerformTapInteraction(rightHand);
-                }
-                wasRightHandForward = isRightForward;
+            // 右手のスワイプ更新と判定
+            UpdateSwipeTracking(rightHand, prevRightHandPos, ref rightHandSwipeTracker);
+            ProcessSwipeInteraction(rightHand, ref rightHandSwipeTracker, deltaTime);
 
-                // 左手の突き出し（タップ）判定
-                bool isLeftForward = IsHandForward(leftHand, leftShoulder);
-                if (isLeftForward && !wasLeftHandForward)
-                {
-                    PerformTapInteraction(leftHand);
-                }
-                wasLeftHandForward = isLeftForward;
-            }
-
-            // --- 後半（ゴミ掃除）の処理 ---
-            else if (phase == IngameGameManager.GamePhase.CleaningTrash)
-            {
-                // 右手のスワイプ更新と判定
-                UpdateSwipeTracking(rightHand, prevRightHandPos, ref rightHandSwipeTracker);
-                ProcessSwipeInteraction(rightHand, ref rightHandSwipeTracker, deltaTime);
-
-                // 左手のスワイプ更新と判定
-                UpdateSwipeTracking(leftHand, prevLeftHandPos, ref leftHandSwipeTracker);
-                ProcessSwipeInteraction(leftHand, ref leftHandSwipeTracker, deltaTime);
-            }
+            // 左手のスワイプ更新と判定
+            UpdateSwipeTracking(leftHand, prevLeftHandPos, ref leftHandSwipeTracker);
+            ProcessSwipeInteraction(leftHand, ref leftHandSwipeTracker, deltaTime);
         }
 
         prevRightHandPos = rightHand;
@@ -152,31 +130,35 @@ public class KinectInteractionManager : MonoBehaviour
         return true;
     }
 
-    /// <summary>
-    /// 手が肩より一定距離前に出ているかを判定します（Z方向）。
-    /// Kinect座標系では前に出すとZ座標が小さくなる（カメラに近づく）特性を考慮します。
-    /// </summary>
-    private bool IsHandForward(Vector3 handPos, Vector3 shoulderPos)
+    private void EatAtHandPosition(Vector3 hand)
     {
-        return handPos.z < shoulderPos.z - forwardThreshold;
+        if (!TryGetHandRay(hand, out Ray ray)) return;
+
+        // 手とお菓子の奥行きが違っても、画面上で重なるお菓子をすべて拾う。
+        int count;
+        while ((count = Physics.RaycastNonAlloc(ray, _touchHits, mainCamera.farClipPlane)) == _touchHits.Length)
+        {
+            System.Array.Resize(ref _touchHits, _touchHits.Length * 2);
+        }
+
+        for (int i = 0; i < count; i++)
+        {
+            if (_touchHits[i].collider.TryGetComponent(out SnuckObject snuck) && !snuck.IsEaten)
+                snuck.Eat();
+        }
     }
 
-    /// <summary>
-    /// 手の突き出し位置（3D座標）の周囲にあるお菓子をタップ（捕食）します。
-    /// </summary>
-    private void PerformTapInteraction(Vector3 handPosition)
+    private bool TryGetHandRay(Vector3 hand, out Ray ray)
     {
-        // 手の位置を中心に球体でコライダーを検出
-        Collider[] hitColliders = Physics.OverlapSphere(handPosition, tapRadius);
-        foreach (var col in hitColliders)
-        {
-            SnuckObject snuck = col.GetComponent<SnuckObject>();
-            if (snuck != null)
-            {
-                snuck.Eat();
-                Debug.Log("Kinect Tap: お菓子を食べました。");
-            }
-        }
+        ray = default;
+        if (hand.sqrMagnitude < 0.001f) return false;
+
+        Vector3 point = mainCamera.WorldToScreenPoint(hand);
+        if (point.z < mainCamera.nearClipPlane || point.z > mainCamera.farClipPlane ||
+            !mainCamera.pixelRect.Contains(point)) return false;
+
+        ray = mainCamera.ScreenPointToRay(point);
+        return true;
     }
 
     /// <summary>
@@ -270,22 +252,15 @@ public class KinectInteractionManager : MonoBehaviour
         }
     }
 
-    // デバッグ用に手の位置での判定範囲をSceneビューに表示
     private void OnDrawGizmos()
     {
-        if (trackerHandler == null) return;
+        if (mainCamera == null || trackerHandler == null ||
+            !trackerHandler.TryGetHandPositions(out var right, out var left)) return;
 
         Gizmos.color = Color.red;
-        Vector3 rHand = trackerHandler.GetJointWorldPosition(JointId.HandRight);
-        Vector3 lHand = trackerHandler.GetJointWorldPosition(JointId.HandLeft);
-
-        if (rHand.sqrMagnitude > 0.001f)
-        {
-            Gizmos.DrawWireSphere(rHand, tapRadius);
-        }
-        if (lHand.sqrMagnitude > 0.001f)
-        {
-            Gizmos.DrawWireSphere(lHand, tapRadius);
-        }
+        if (TryGetHandRay(right, out Ray rightRay))
+            Gizmos.DrawRay(rightRay.origin, rightRay.direction * mainCamera.farClipPlane);
+        if (TryGetHandRay(left, out Ray leftRay))
+            Gizmos.DrawRay(leftRay.origin, leftRay.direction * mainCamera.farClipPlane);
     }
 }
