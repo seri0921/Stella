@@ -1098,6 +1098,17 @@ MonoBehaviour:
   spawnAreaSize: {x: 3, y: 1, z: 0.1}
   enableRespawn: 1
   respawnInterval: 3
+  _spawnView:
+    _fairy: {fileID: 1359690375}
+    _sparkle: {fileID: 11400000, guid: 355a37eb6c85dbd4fb814379fad4a37a, type: 2}
+    _fairyLead: 0.3
+    _sparkleLead: 0.2
+    _popDuration: 0.3
+    _peakScale: 1.15
+  _floor: {fileID: 1302104279}
+  _fallDuration: 10
+  _swayAmplitude: 0.15
+  _swayPeriod: 3
 --- !u!114 &994106280
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1793,6 +1804,11 @@ Transform:
   m_Father: {fileID: 0}
   m_RootOrder: 5
   m_LocalEulerAnglesHint: {x: 1.744, y: 0, z: 0}
+--- !u!4 &1359690375 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 1273105923150635910, guid: 8f22103637c281645be5038a16c572e5, type: 3}
+  m_PrefabInstance: {fileID: 1359690374}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1359690374
 PrefabInstance:
   m_ObjectHideFlags: 0

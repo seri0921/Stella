@@ -15,6 +15,15 @@ public class SnuckSpawner : MonoBehaviour
     [SerializeField] private bool enableRespawn = true; // リスポン（再生成）を有効にするか
     [SerializeField] private float respawnInterval = 3f; // 補充チェックの間隔（秒）
 
+    [SerializeField] private SnuckSpawnView _spawnView;
+
+    [Header("お菓子の落下")]
+    [SerializeField] private BoxCollider _floor;
+    [SerializeField, Min(0.01f)] private float _fallDuration = 10f;
+    [SerializeField, Min(0f)] private float _swayAmplitude = 0.15f;
+    [SerializeField, Min(0.01f)] private float _swayPeriod = 3f;
+
+    private static readonly Vector3 SpawnScale = Vector3.one * 10f;
     private readonly List<SnuckObject> spawnedSnucks = new List<SnuckObject>();
     public IReadOnlyList<SnuckObject> SpawnedSnucks => spawnedSnucks;
     public event System.Action SnuckEaten;
@@ -32,6 +41,7 @@ public class SnuckSpawner : MonoBehaviour
 
     private void OnDestroy()
     {
+        _spawnView?.StopEffects();
         if (IngameGameManager.Instance != null)
         {
             IngameGameManager.Instance.OnPhaseChanged -= HandlePhaseChanged;
@@ -80,10 +90,7 @@ public class SnuckSpawner : MonoBehaviour
             return;
         }
 
-        for (int i = 0; i < spawnCount; i++)
-        {
-            SpawnSingleSnuck();
-        }
+        SpawnBatch(spawnCount);
 
         Debug.Log($"{spawnCount}個のお菓子を初期スポーンしました。");
     }
@@ -100,12 +107,21 @@ public class SnuckSpawner : MonoBehaviour
         if (currentCount < spawnCount)
         {
             int amountToSpawn = spawnCount - currentCount;
-            for (int i = 0; i < amountToSpawn; i++)
-            {
-                SpawnSingleSnuck();
-            }
-            Debug.Log($"お菓子が {amountToSpawn} 個食べられていたため、再生成して補充しました。");
+            SpawnBatch(amountToSpawn);
+            Debug.Log($"不足したお菓子を {amountToSpawn} 個補充しました。");
         }
+    }
+
+    private void SpawnBatch(int count)
+    {
+        int first = spawnedSnucks.Count;
+        for (int i = 0; i < count; i++)
+            SpawnSingleSnuck();
+
+        // 補充チェックの対象には出現待ちも含め、演出には今回の生成分だけ渡す。
+        int added = spawnedSnucks.Count - first;
+        if (added > 0 && _spawnView != null)
+            StartCoroutine(_spawnView.Play(spawnedSnucks.GetRange(first, added), SpawnScale));
     }
 
     /// <summary>
@@ -133,9 +149,11 @@ public class SnuckSpawner : MonoBehaviour
             GameObject snuck = Instantiate(prefab, randomPos, Rot, transform);
 
             // 生成されたお菓子のサイズを固定
-            snuck.transform.localScale = new Vector3(10f, 10f, 10f);
+            snuck.transform.localScale = SpawnScale;
             
             var food = snuck.GetComponent<SnuckObject>();
+            if (_floor)
+                food.ConfigureFall(_floor.bounds.max.y, _fallDuration, _swayAmplitude, _swayPeriod);
             food.Eaten += NotifySnuckEaten;
             spawnedSnucks.Add(food);
         }
@@ -148,6 +166,8 @@ public class SnuckSpawner : MonoBehaviour
     /// </summary>
     private void ClearRemainingSnucks()
     {
+        StopAllCoroutines();
+        _spawnView?.StopEffects();
         foreach (var snuck in spawnedSnucks)
         {
             if (snuck != null)

@@ -15,15 +15,48 @@ public class SnuckObject : MonoBehaviour
     [SerializeField] private GameObject[] eatEffectPrefabs;
 
     private bool isEaten = false;
+    private SnuckFallMotion _fall;
+    private Vector3 _fallOrigin;
+    private float _fallElapsed;
     public bool IsEaten => isEaten;
     public event System.Action Eaten;
+
+    public void ConfigureFall(float floorHeight, float duration, float amplitude, float period)
+    {
+        _fallOrigin = transform.position;
+        float distance = GetComponent<Collider>().bounds.min.y - floorHeight;
+        _fall = new SnuckFallMotion(distance, duration, amplitude, period, Random.Range(0f, 2f * Mathf.PI));
+        _fallElapsed = 0f;
+    }
+
+    private void Update()
+    {
+        if (_fall == null || isEaten) return;
+
+        _fallElapsed += Time.deltaTime;
+        if (_fall.HasLanded(_fallElapsed))
+        {
+            // Destroyの完了を待つ間も捕食やガイドの対象にしない。
+            gameObject.SetActive(false);
+            Destroy(gameObject);
+            return;
+        }
+
+        transform.position = _fallOrigin + new Vector3(_fall.Sway(_fallElapsed), -_fall.Drop(_fallElapsed), 0f);
+    }
+
+    public void SetAppearing(bool appearing)
+    {
+        enabled = !appearing;
+        GetComponent<Collider>().enabled = !appearing;
+    }
 
     /// <summary>
     /// お菓子を食べる（タップ）処理。
     /// </summary>
     public void Eat()
     {
-        if (isEaten) return;
+        if (!isActiveAndEnabled || isEaten) return;
         isEaten = true;
         Eaten?.Invoke();
 
