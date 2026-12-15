@@ -21,6 +21,8 @@ public class IngameGameManager : MonoBehaviour
     [SerializeField] private GamePhase currentPhase = GamePhase.Setup;
     public GamePhase CurrentPhase => currentPhase;
     [SerializeField] private CleaningTrashSpawner _cleaningTrashSpawner;
+    [Tooltip("食事終了時にこの個数以上のごみがあれば、そのまま掃除に引き継ぎます。")]
+    [SerializeField, Min(1)] private int _minimumTrashToCarryOver = 100;
     internal bool UsesCleaningSpawner => _cleaningTrashSpawner != null;
 
     [Header("掃除フェーズ連動オブジェクト")]
@@ -148,19 +150,13 @@ public class IngameGameManager : MonoBehaviour
             case GamePhase.VideoTransition1:
                 // 動画遷移1開始
                 if (UsesCleaningSpawner)
-                {
-                    foreach (var trash in FindObjectsOfType<TrashObject>())
-                    {
-                        if (trash.gameObject.scene == gameObject.scene)
-                            Destroy(trash.gameObject);
-                    }
-                }
+                    PrepareRemainingTrash();
                 break;
 
             case GamePhase.CleaningTrash:
                 // ゴミ掃除フェーズ開始
                 timer = CurrentPhaseDuration = useShortTimeForTest ? testDuration : CleanDuration;
-                if (UsesCleaningSpawner)
+                if (UsesCleaningSpawner && activeTrashCount == 0)
                     _cleaningTrashSpawner.Spawn();
                 break;
 
@@ -175,6 +171,21 @@ public class IngameGameManager : MonoBehaviour
         }
 
         OnPhaseChanged?.Invoke(currentPhase);
+    }
+
+    private void PrepareRemainingTrash()
+    {
+        var remainingTrash = Array.FindAll(FindObjectsOfType<TrashObject>(),
+            trash => trash.gameObject.scene == gameObject.scene);
+        bool carryOver = remainingTrash.Length >= _minimumTrashToCarryOver;
+
+        foreach (var trash in remainingTrash)
+        {
+            if (carryOver)
+                trash.PrepareForCleaning();
+            else
+                Destroy(trash.gameObject);
+        }
     }
 
     /// <summary>

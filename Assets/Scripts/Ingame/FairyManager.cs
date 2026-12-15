@@ -24,6 +24,8 @@ public class FairyManager : MonoBehaviour
     [SerializeField] RectTransform naviUI;
     [SerializeField] Canvas canvas;
     [SerializeField] Camera mainCamera;
+    [SerializeField] private RectTransform _guidePanel;
+    private Renderer[] _renderers;
 
     [SerializeField] Vector2 bubbleOffset =
         new Vector2(650f, 0f);
@@ -37,6 +39,9 @@ public class FairyManager : MonoBehaviour
 
     private void Start()
     {
+        if (_guidePanel)
+            _renderers = GetComponentsInChildren<Renderer>();
+
         if (mainCamera == null)
         {
             mainCamera = Camera.main;
@@ -57,7 +62,7 @@ public class FairyManager : MonoBehaviour
     private void Update()
     {
         // プレイ中だけ妖精を移動
-        if (!FairyMove || mainCamera == null)
+        if (_guidePanel || !FairyMove || mainCamera == null)
             return;
 
         // 上下移動
@@ -82,6 +87,13 @@ public class FairyManager : MonoBehaviour
 
     private void LateUpdate()
     {
+        if (_guidePanel)
+        {
+            if (isNavigation || FairyMove)
+                PositionBesideGuide();
+            return;
+        }
+
         // ゲーム開始前だけ吹き出しを追従
         if (isNavigation)
         {
@@ -89,6 +101,44 @@ public class FairyManager : MonoBehaviour
         }
     }
 
+
+    private void PositionBesideGuide()
+    {
+        // Overlay のパネル左端を基準に、モデルの原点と見た目の中心の差を補正する。
+        Vector3 left = _guidePanel.TransformPoint(_guidePanel.rect.xMin, 0f, 0f);
+        float width = _guidePanel.rect.width * _guidePanel.lossyScale.x;
+        float diameter = width * (isNavigation ? 0.32f : 0.19f);
+        float bob = FairyMove ? Mathf.Sin(Time.time * move_speed) * move_distance * width : 0f;
+        Vector3 target = new Vector3(left.x - diameter * 0.35f,
+            left.y + bob - (FairyMove ? diameter * 0.28f : 0f), cameraDepth);
+
+        Bounds bounds = new Bounds();
+        foreach (Renderer part in _renderers)
+        {
+            if (!part.enabled || part.bounds.size == Vector3.zero)
+                continue;
+            if (bounds.size == Vector3.zero)
+                bounds = part.bounds;
+            else
+                bounds.Encapsulate(part.bounds);
+        }
+        if (bounds.size == Vector3.zero)
+            return;
+
+        Vector3 center = mainCamera.ScreenToWorldPoint(target);
+        float worldDiameter = Vector3.Distance(center,
+            mainCamera.ScreenToWorldPoint(target + Vector3.right * diameter));
+        // 手前の頂点ほど大きく投影されるため、奥行きも含めて画面端に余白を残す。
+        float scale = worldDiameter / Mathf.Max(bounds.size.x, Mathf.Max(bounds.size.y, bounds.size.z));
+        Vector3 depthOffset = mainCamera.transform.forward * (bounds.extents.z * scale);
+        Vector3 closest = mainCamera.WorldToScreenPoint(center - depthOffset);
+        float margin = diameter * 0.5f * cameraDepth / closest.z + width * 0.015f;
+        closest.x = Mathf.Clamp(closest.x, margin, mainCamera.pixelWidth - margin);
+        closest.y = Mathf.Clamp(closest.y, margin, mainCamera.pixelHeight - margin);
+        center = mainCamera.ScreenToWorldPoint(closest) + depthOffset;
+        transform.localScale *= scale;
+        transform.position = center - (bounds.center - transform.position) * scale;
+    }
 
     // 吹き出しを妖精に追従させる
     private void FollowFairy()
@@ -152,7 +202,7 @@ public class FairyManager : MonoBehaviour
             newPhase ==
                 IngameGameManager.GamePhase.CleaningTrash;
 
-        if (FairyMove && mainCamera != null)
+        if ((FairyMove || (_guidePanel && isNavigation)) && mainCamera != null)
         {
             // カメラから妖精までの奥行きを取得
             cameraDepth =

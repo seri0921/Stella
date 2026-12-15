@@ -32,6 +32,8 @@ public class EnemyManager : MonoBehaviour
     [SerializeField] float move_timeMAX = 4.0f;
 
     private Coroutine randomCoroutine;
+    private static readonly int IsMovingId = Animator.StringToHash("IsMoving");
+    private Animator _rabbitAnimator;
 
     private Vector3 startPos; // うさぎのX・Y・Zの初期位置
 
@@ -50,7 +52,14 @@ public class EnemyManager : MonoBehaviour
         // 現在のX位置のみ記録
         currentX = startPos.x;
 
-        if (rabbitNormal != null) rabbitNormal.SetActive(false);
+        if (rabbitNormal != null)
+        {
+            _rabbitAnimator = rabbitNormal.GetComponentInChildren<Animator>(true);
+            if (_rabbitAnimator == null)
+                Debug.LogError("うさぎのAnimatorが見つかりません。", rabbitNormal);
+
+            rabbitNormal.SetActive(false);
+        }
         if (trashMonster != null) trashMonster.SetActive(false);
 
         // IngameGameManagerのイベント購読
@@ -141,12 +150,19 @@ public class EnemyManager : MonoBehaviour
         }
     }
 
+    private void SetRabbitMoving(bool isMoving)
+    {
+        EnemyMove = isMoving;
+        if (_rabbitAnimator != null)
+            _rabbitAnimator.SetBool(IsMovingId, isMoving);
+    }
+
     private IEnumerator Move_Random()
     {
         while (ActivePhase)
         {
             // ランダムに停止
-            EnemyMove = false;
+            SetRabbitMoving(false);
             transform.position = new Vector3(currentX, startPos.y, startPos.z);
 
             float wait_duration = Random.Range(wait_timeMIN, wait_timeMAX);
@@ -156,15 +172,15 @@ public class EnemyManager : MonoBehaviour
 
 
             // ランダムに移動
-            EnemyMove = true;
+            SetRabbitMoving(true);
             Start_MovementSE();
             float move_duration = Random.Range(move_timeMIN, move_timeMAX);
             yield return new WaitForSeconds(move_duration);
 
-            EnemyMove = false;
+            SetRabbitMoving(false);
             Stop_MovementSE();
         }
-        EnemyMove = false;
+        SetRabbitMoving(false);
         Stop_MovementSE();
     }
 
@@ -181,7 +197,7 @@ public class EnemyManager : MonoBehaviour
             StopCoroutine(randomCoroutine);
             randomCoroutine = null;
         }
-        EnemyMove = false;
+        SetRabbitMoving(false);
         Stop_MovementSE();
     }
 

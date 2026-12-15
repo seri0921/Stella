@@ -10,6 +10,9 @@ public class TrashObject : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float suctionRight = 0.85f;
     [SerializeField, Range(0f, 1f)] private float suctionHeight = 0.9f;
 
+    [Header("ワープ後の自動消去（秒）")]
+    [SerializeField, Min(0f)] private float autoDisposeDelay = 2f;
+
     private bool isCleaned = false;
     private bool isRegistered = false;
     private bool isDisposed = false;
@@ -187,10 +190,12 @@ public class TrashObject : MonoBehaviour
             rb.angularVelocity = Vector3.zero;
             rb.useGravity = true;
         }
+
+        Invoke(nameof(DisposeInTrashBin), autoDisposeDelay);
     }
 
     /// <summary>
-    /// ゴミ箱に触れたときにゴミを消去し、GameManagerから登録解除します。
+    /// ゴミ箱への接触時またはワープ後の時間経過でゴミを消去し、GameManagerから登録解除します。
     /// </summary>
     public void DisposeInTrashBin()
     {

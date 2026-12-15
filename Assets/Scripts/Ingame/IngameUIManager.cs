@@ -13,6 +13,9 @@ public class IngameUIManager : MonoBehaviour
     [SerializeField] GameObject NaviUI;
     [SerializeField] TextMeshProUGUI NaviText;
     [SerializeField] RectTransform speechBubble;
+    [SerializeField] private Sprite _signboard;
+    private Image _guideImage;
+    private RectTransform _canvasRect;
 
     [Header("妖精のオブジェクト")]
     [SerializeField] Transform NaviTransform;
@@ -124,6 +127,12 @@ public class IngameUIManager : MonoBehaviour
         Canvas.ForceUpdateCanvases();
 
         SaveDefaultSettings();
+        if (_signboard)
+        {
+            _guideImage = speechBubble.GetComponent<Image>();
+            _canvasRect = (RectTransform)GetComponent<Canvas>().transform;
+            panelRect.anchorMin = panelRect.anchorMax = new Vector2(0.5f, 0.5f);
+        }
 
         if (IngameGameManager.Instance != null)
         {
@@ -245,6 +254,12 @@ public class IngameUIManager : MonoBehaviour
 
         // 吹き出しの設定
         UpdateNaviUI(isNavigation, isPlaying);
+        if (_guideImage && (isNavigation || isPlaying))
+        {
+            NaviText.color = newPhase == IngameGameManager.GamePhase.CleaningTrash
+                ? new Color32(55, 31, 16, 255)
+                : new Color32(255, 160, 0, 255);
+        }
 
 
         switch (newPhase)
@@ -253,7 +268,7 @@ public class IngameUIManager : MonoBehaviour
             case IngameGameManager.GamePhase.Navigation:
 
                 if (NaviText != null)
-                    NaviText.text = defaultNaviText;
+                    NaviText.text = _signboard ? "がめんからはなれてね" : defaultNaviText;
 
                 break;
 
@@ -262,7 +277,7 @@ public class IngameUIManager : MonoBehaviour
 
                 if (NaviText != null)
                     NaviText.text =
-                        "お菓子をたくさん食べよう！";
+                        "おかしをたくさんたべよう！";
 
                 break;
 
@@ -279,7 +294,7 @@ public class IngameUIManager : MonoBehaviour
 
                 if (NaviText != null)
                     NaviText.text =
-                        "ゴミを綺麗に掃除しよう！";
+                        "うさぎがモンスターになっちゃった！\nごみをそうじしてきれいにしよう！";
 
                 break;
 
@@ -360,8 +375,18 @@ public class IngameUIManager : MonoBehaviour
         }
 
 
-        // ゲーム開始前
-        if (isNavigation)
+        if (_guideImage)
+        {
+            _guideImage.overrideSprite = isNavigation ? _signboard : null;
+            speechBubble.localScale = isNavigation ? Vector3.one : new Vector3(-1f, 1f, 1f);
+            NaviText.alignment = TextAlignmentOptions.Center;
+            NaviText.enableWordWrapping = false;
+            NaviText.enableAutoSizing = true;
+            NaviText.fontSizeMin = 1f;
+            NaviText.fontSizeMax = isNavigation ? 86f : 56f;
+            LayoutGuide();
+        }
+        else if (isNavigation)
         {
             SetNavigationBubble();
         }
@@ -735,6 +760,31 @@ private void SetIngameBubble()
         }
     }
 
+
+    private void OnRectTransformDimensionsChange()
+    {
+        if (_guideImage && _canvasRect)
+            LayoutGuide();
+    }
+
+    private void LayoutGuide()
+    {
+        bool board = _guideImage.overrideSprite == _signboard;
+        Vector2 canvasSize = _canvasRect.rect.size;
+        float width = Mathf.Min(canvasSize.x * 0.58f, canvasSize.y * 1.1f);
+        float height = width * (board ? 0.47f : 0.23f);
+        panelRect.sizeDelta = new Vector2(width, height);
+        panelRect.anchoredPosition = new Vector2(width * 0.09f,
+            board ? 0f : canvasSize.y * 0.48f - height * 0.5f);
+        speechBubble.sizeDelta = panelRect.sizeDelta;
+
+        // 看板のひもと吹き出しのしっぽを避けて文字を収める。
+        RectTransform label = NaviText.rectTransform;
+        label.anchoredPosition = board
+            ? new Vector2(width * 0.055f, -height * 0.10f)
+            : new Vector2(0f, height * 0.035f);
+        label.sizeDelta = new Vector2(width * 0.74f, height * (board ? 0.39f : 0.48f));
+    }
 
     // ゲームプレイUIの表示・非表示
     private void SetGameplayUIVisibility(bool visible)
