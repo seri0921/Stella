@@ -3,7 +3,32 @@ guid: a135c7afef4921341adee9be978e8687
 ModelImporter:
   serializedVersion: 21300
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Brass_PolishedRims
+    second: {fileID: 2100000, guid: a030dc112337ef247b643d7ef39a49e2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Brass_Turned
+    second: {fileID: 2100000, guid: 2ca138af0394358468892f3087459663, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Star_GoldenEnamel
+    second: {fileID: 2100000, guid: 75bbcb46ce2131d46b99dabbe75700bd, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Wood_HoneyGrain
+    second: {fileID: 2100000, guid: 51f72ef2c70100e45a5c507b4aba65d1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_Wood_PommelGrain
+    second: {fileID: 2100000, guid: 6f63eb9ed5d94544fb08f06a4f639d4f, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
